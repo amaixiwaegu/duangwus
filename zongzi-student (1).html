@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍃 設計你的粽子</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@300;400;500&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f0f7f0;
+  --ink:#1a2e1a;
+  --green-dark:#2d6a2d;
+  --green-mid:#4a9e4a;
+  --green-light:#7bc67b;
+  --gold:#c8960c;
+  --water:#1a5c8a;
+  --card:#ffffff;
+  --muted:#6a8a6a;
+  --border:#c8e0c8;
+}
+
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',sans-serif;font-weight:300;min-height:100vh}
+
+.header{background:var(--green-dark);color:white;text-align:center;padding:32px 20px 26px;position:relative;overflow:hidden}
+.header-bg{position:absolute;inset:0;opacity:.07;font-size:120px;display:flex;align-items:center;justify-content:space-around;pointer-events:none;user-select:none}
+.header h1{font-family:'Noto Serif TC',serif;font-weight:900;font-size:clamp(1.8rem,5vw,2.6rem);letter-spacing:.08em;position:relative}
+.header p{font-size:13px;opacity:.75;margin-top:8px;letter-spacing:.1em;position:relative}
+
+.steps{display:flex;background:var(--green-dark);padding:0 16px 16px;gap:0;justify-content:center}
+.step-item{display:flex;align-items:center;gap:0}
+.step-dot{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.3);color:rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;transition:.3s;flex-shrink:0}
+.step-dot.active{background:var(--gold);border-color:var(--gold);color:white}
+.step-dot.done{background:var(--green-mid);border-color:var(--green-mid);color:white}
+.step-label{font-size:11px;color:rgba(255,255,255,.4);margin:0 6px;white-space:nowrap;transition:.3s}
+.step-label.active{color:rgba(255,255,255,.9)}
+.step-line{width:24px;height:2px;background:rgba(255,255,255,.15);flex-shrink:0}
+
+.screen{display:none;max-width:640px;margin:0 auto;padding:28px 16px 40px}
+.screen.active{display:block}
+.screen-heading{font-family:'Noto Serif TC',serif;font-weight:700;font-size:1.5rem;color:var(--green-dark);margin-bottom:6px}
+.screen-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+
+.shape-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:28px}
+.shape-card{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:20px 16px;cursor:pointer;transition:.2s;text-align:center;position:relative}
+.shape-card:hover{border-color:var(--green-mid);transform:translateY(-2px);box-shadow:0 6px 20px rgba(45,106,45,.1)}
+.shape-card.selected{border-color:var(--green-dark);background:#f0f7f0;box-shadow:0 0 0 3px rgba(45,106,45,.15)}
+.shape-card svg{width:90px;height:110px;display:block;margin:0 auto 12px}
+.shape-name{font-size:14px;font-weight:500;color:var(--ink)}
+.shape-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.shape-code{font-size:13px;color:var(--green-dark);font-weight:700;margin-top:4px;letter-spacing:.05em}
+.check-badge{position:absolute;top:10px;right:10px;width:22px;height:22px;background:var(--green-dark);border-radius:50%;display:none;align-items:center;justify-content:center;color:white;font-size:12px}
+.shape-card.selected .check-badge{display:flex}
+
+.leaf-colors{display:flex;gap:14px;justify-content:center;margin-bottom:28px;flex-wrap:wrap}
+.color-opt{cursor:pointer;text-align:center;transition:.2s}
+.color-swatch{width:64px;height:64px;border-radius:50%;border:3px solid transparent;margin:0 auto 8px;transition:.2s;position:relative}
+.color-opt.selected .color-swatch{border-color:var(--ink);transform:scale(1.1);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.color-opt.selected .color-swatch::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:white;font-size:20px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.color-name{font-size:13px;font-weight:500;color:var(--ink)}
+.color-code{font-size:12px;color:var(--green-dark);font-weight:700;margin-top:2px}
+
+.filling-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.filling-card{background:var(--card);border:2px solid var(--border);border-radius:10px;padding:14px 10px;cursor:pointer;transition:.2s;text-align:center;position:relative}
+.filling-card:hover{border-color:var(--green-mid);transform:translateY(-1px)}
+.filling-card.selected{border-color:var(--green-dark);background:#f0f7f0}
+.filling-card.disabled{opacity:.4;cursor:not-allowed;transform:none}
+.filling-emoji{font-size:1.8rem;display:block;margin-bottom:6px}
+.filling-name{font-size:11px;font-weight:500;color:var(--ink);line-height:1.3}
+.filling-country{font-size:10px;color:var(--muted);margin-top:2px}
+.filling-code{font-size:12px;color:var(--green-dark);font-weight:700;margin-top:3px}
+.filling-num{position:absolute;top:6px;right:6px;width:18px;height:18px;background:var(--green-dark);border-radius:50%;color:white;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center}
+.filling-card.selected .filling-num{display:flex}
+
+.select-hint{font-size:12px;color:var(--muted);text-align:center;margin-bottom:20px}
+.select-count{color:var(--green-dark);font-weight:700}
+
+.preview-card{background:var(--card);border:2px solid var(--border);border-radius:16px;padding:24px;margin-bottom:24px}
+.preview-title{font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.preview-zongzi{text-align:center;margin-bottom:20px}
+.preview-details{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preview-item{background:var(--bg);border-radius:8px;padding:10px 14px}
+.preview-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.preview-value{font-size:13px;font-weight:500}
+.preview-fillings{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.filling-tag{background:white;border:1px solid var(--border);border-radius:4px;padding:2px 8px;font-size:12px}
+
+.code-box{background:var(--green-dark);border-radius:12px;padding:24px;text-align:center;margin-bottom:20px}
+.code-label{font-size:12px;color:rgba(255,255,255,.6);letter-spacing:.15em;text-transform:uppercase;margin-bottom:10px}
+.code-display{font-size:2.2rem;font-weight:700;color:var(--gold);letter-spacing:.15em;word-break:break-all;line-height:1.4}
+.code-hint{font-size:12px;color:rgba(255,255,255,.5);margin-top:10px}
+.copy-btn{margin-top:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:white;padding:8px 20px;border-radius:6px;font-size:13px;cursor:pointer;transition:.15s;font-family:'Noto Sans TC',sans-serif}
+.copy-btn:hover{background:rgba(255,255,255,.2)}
+
+/* code breakdown */
+.code-breakdown{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.cb-item{background:rgba(255,255,255,.08);border-radius:8px;padding:8px 12px;text-align:center;min-width:60px}
+.cb-sym{font-size:1.3rem;color:var(--gold);font-weight:700;display:block}
+.cb-name{font-size:10px;color:rgba(255,255,255,.5);margin-top:3px;display:block}
+
+.btn-primary{background:var(--green-dark);color:white;border:none;padding:14px 32px;border-radius:10px;font-family:'Noto Serif TC',serif;font-weight:700;font-size:1rem;cursor:pointer;transition:.15s;letter-spacing:.05em;width:100%}
+.btn-primary:hover{background:var(--green-mid)}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.btn-back{background:transparent;border:1.5px solid var(--border);color:var(--muted);padding:12px 24px;border-radius:10px;font-size:.9rem;cursor:pointer;transition:.15s;font-family:'Noto Sans TC',sans-serif}
+.btn-back:hover{border-color:var(--muted)}
+.btn-row{display:flex;gap:12px;align-items:center}
+.btn-row .btn-primary{flex:1;width:auto}
+
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+.restart-btn{display:block;margin:16px auto 0;background:transparent;border:1.5px solid var(--border);color:var(--muted);padding:10px 24px;border-radius:8px;font-size:13px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;transition:.15s}
+.restart-btn:hover{border-color:var(--green-mid);color:var(--green-dark)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-bg">🍃🎋🍃🎋🍃</div>
+  <h1>🍃 設計你的粽子</h1>
+  <p>端午節文化課 · 不要吃掉屈原</p>
+</div>
+
+<div class="steps">
+  <div class="step-item">
+    <div class="step-dot active" id="sdot-1">1</div>
+    <span class="step-label active">形狀</span>
+  </div>
+  <div class="step-line"></div>
+  <div class="step-item">
+    <div class="step-dot" id="sdot-2">2</div>
+    <span class="step-label">粽葉</span>
+  </div>
+  <div class="step-line"></div>
+  <div class="step-item">
+    <div class="step-dot" id="sdot-3">3</div>
+    <span class="step-label">餡料</span>
+  </div>
+  <div class="step-line"></div>
+  <div class="step-item">
+    <div class="step-dot" id="sdot-4">4</div>
+    <span class="step-label">完成</span>
+  </div>
+</div>
+
+<div class="screen active" id="screen-1">
+  <div class="screen-heading">選擇粽子形狀</div>
+  <div class="screen-sub">你想要什麼樣的粽子？</div>
+  <div class="shape-grid" id="shapeGrid"></div>
+  <button class="btn-primary" id="btn1" disabled onclick="goStep(2)">下一步：選粽葉顏色 →</button>
+</div>
+
+<div class="screen" id="screen-2">
+  <div class="screen-heading">選擇粽葉顏色</div>
+  <div class="screen-sub">粽葉的顏色會影響魚兒的食慾？！</div>
+  <div style="text-align:center;margin-bottom:20px" id="colorPreview"></div>
+  <div class="leaf-colors" id="leafColors"></div>
+  <div class="btn-row">
+    <button class="btn-back" onclick="goStep(1)">← 上一步</button>
+    <button class="btn-primary" id="btn2" disabled onclick="goStep(3)">下一步：選餡料 →</button>
+  </div>
+</div>
+
+<div class="screen" id="screen-3">
+  <div class="screen-heading">選擇餡料</div>
+  <div class="select-hint">最多選 <span class="select-count" id="fillCount">3</span> 種</div>
+  <div class="filling-grid" id="fillingGrid"></div>
+  <hr class="divider">
+  <div class="btn-row">
+    <button class="btn-back" onclick="goStep(2)">← 上一步</button>
+    <button class="btn-primary" id="btn3" disabled onclick="goStep(4)">完成！生成代碼 →</button>
+  </div>
+</div>
+
+<div class="screen" id="screen-4">
+  <div class="screen-heading">你的粽子完成了！</div>
+  <div class="screen-sub">把代碼告訴老師，準備投入汨羅江！</div>
+
+  <div class="preview-card">
+    <div class="preview-title">你的粽子</div>
+    <div class="preview-zongzi" id="finalPreview"></div>
+    <div class="preview-details" id="previewDetails"></div>
+  </div>
+
+  <div class="code-box">
+    <div class="code-label">你的注音代碼</div>
+    <div class="code-display" id="codeDisplay">——</div>
+    <div class="code-breakdown" id="codeBreakdown"></div>
+    <div class="code-hint" style="margin-top:14px">把這組注音告訴老師 📢</div>
+    <button class="copy-btn" onclick="copyCode()">複製代碼</button>
+  </div>
+
+  <button class="restart-btn" onclick="restart()">🔄 重新設計</button>
+</div>
+
+<script>
+// ════════════════════════
+// DATA
+// ════════════════════════
+const SHAPES = [
+  {id:'ㄙ', name:'三角粽', sub:'最經典的形狀', draw: drawTriangle},
+  {id:'ㄓ', name:'四角粽', sub:'北方常見',     draw: drawSquare},
+  {id:'ㄔ', name:'長粽',   sub:'越南 bánh tét 風', draw: drawLong},
+  {id:'ㄍ', name:'棍子粽', sub:'細長有個性',   draw: drawStick},
+];
+
+const LEAF_COLORS = [
+  {id:'ㄕ', name:'深綠', hex:'#2d6a2d', light:'#4a9e4a'},
+  {id:'ㄑ', name:'淺綠', hex:'#6ab86a', light:'#8fd08f'},
+  {id:'ㄏ', name:'黃綠', hex:'#b8c832', light:'#d4e050'},
+];
+
+const FILLINGS = [
+  {id:'ㄎ',  emoji:'🥩', name:'爌肉',    country:'🇹🇼 台灣'},
+  {id:'ㄒ',  emoji:'🥚', name:'鹹蛋黃',  country:'🇹🇼 台灣'},
+  {id:'ㄉ',  emoji:'🫘', name:'豆沙',    country:'🇹🇼 台灣'},
+  {id:'ㄌ',  emoji:'🌰', name:'栗子',    country:'🇹🇼 台灣'},
+  {id:'ㄌˋ', emoji:'🥜', name:'綠豆泥',  country:'🇻🇳 越南'},
+  {id:'ㄨ',  emoji:'🐷', name:'五花肉',  country:'🇻🇳 越南'},
+  {id:'ㄗ',  emoji:'🌿', name:'孜然羊肉',country:'🇮🇶 伊拉克'},
+  {id:'ㄧ',  emoji:'🫙', name:'椰棗',    country:'🇮🇶 伊拉克'},
+  {id:'ㄈ',  emoji:'🍚', name:'番紅花米',country:'🇮🇶 伊拉克'},
+  {id:'ㄞ',  emoji:'🌸', name:'艾草紅豆',country:'🇰🇷 韓國'},
+  {id:'ㄈˊ', emoji:'🍯', name:'蜂蜜紅豆',country:'🇰🇷 韓國'},
+  {id:'ㄆ',  emoji:'🌶️', name:'泡菜',    country:'🇰🇷 韓國'},
+  {id:'ㄧˇ', emoji:'🥥', name:'椰奶芋頭',country:'🇹🇭 泰國'},
+  {id:'ㄉˋ', emoji:'🫚', name:'打拋豬',  country:'🇹🇭 泰國'},
+];
+
+const MAX_FILL = 3;
+
+let sel = {shape:null, leaf:null, fillings:[]};
+
+// ════════════════════════
+// SVG DRAWING
+// ════════════════════════
+function leafColor() {
+  const lc = LEAF_COLORS.find(c=>c.id===sel.leaf);
+  return lc ? {main:lc.hex, light:lc.light} : {main:'#2d6a2d', light:'#4a9e4a'};
+}
+
+function drawTriangle(w=90,h=110){
+  const c=leafColor();
+  return `<svg viewBox="0 0 90 110" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="45,8 82,88 8,88" fill="${c.main}"/>
+    <polygon points="45,18 74,82 16,82" fill="${c.light}" opacity=".45"/>
+    <line x1="45" y1="8" x2="45" y2="1" stroke="#8B6914" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="45" cy="0" rx="4" ry="3" fill="#8B6914"/>
+    <line x1="45" y1="20" x2="45" y2="80" stroke="${c.main}" stroke-width="1.5" opacity=".35"/>
+    <line x1="45" y1="38" x2="28" y2="72" stroke="${c.main}" stroke-width="1" opacity=".25"/>
+    <line x1="45" y1="38" x2="62" y2="72" stroke="${c.main}" stroke-width="1" opacity=".25"/>
+    <line x1="20" y1="72" x2="70" y2="72" stroke="#7a5c14" stroke-width="2" stroke-linecap="round"/>
+    <rect x="8" y="88" width="74" height="13" rx="6.5" fill="${c.main}" opacity=".65"/>
+  </svg>`;
+}
+
+function drawSquare(w=90,h=110){
+  const c=leafColor();
+  return `<svg viewBox="0 0 90 110" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+    <line x1="45" y1="10" x2="45" y2="2" stroke="#8B6914" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="45" cy="1" rx="4" ry="3" fill="#8B6914"/>
+    <path d="M20,10 Q10,30 12,65 Q14,90 45,100 Q76,90 78,65 Q80,30 70,10 Z" fill="${c.main}"/>
+    <path d="M30,15 Q22,35 24,65 Q26,85 45,93 Q64,85 66,65 Q68,35 60,15 Z" fill="${c.light}" opacity=".4"/>
+    <path d="M18,45 Q45,50 72,45" stroke="#7a5c14" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M16,65 Q45,70 74,65" stroke="#7a5c14" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <line x1="45" y1="18" x2="45" y2="90" stroke="${c.main}" stroke-width="1.5" opacity=".3"/>
+  </svg>`;
+}
+
+function drawLong(w=90,h=110){
+  const c=leafColor();
+  return `<svg viewBox="0 0 90 110" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+    <line x1="45" y1="6" x2="45" y2="0" stroke="#8B6914" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="45" cy="0" rx="4" ry="3" fill="#8B6914"/>
+    <rect x="22" y="6" width="46" height="90" rx="23" fill="${c.main}"/>
+    <rect x="30" y="12" width="30" height="78" rx="15" fill="${c.light}" opacity=".4"/>
+    <line x1="22" y1="34" x2="68" y2="34" stroke="#7a5c14" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="22" y1="54" x2="68" y2="54" stroke="#7a5c14" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="22" y1="74" x2="68" y2="74" stroke="#7a5c14" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="45" y1="96" x2="45" y2="104" stroke="#8B6914" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="45" cy="105" rx="4" ry="3" fill="#8B6914"/>
+  </svg>`;
+}
+
+function drawStick(w=90,h=110){
+  const c=leafColor();
+  return `<svg viewBox="0 0 90 110" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+    <line x1="45" y1="5" x2="45" y2="0" stroke="#8B6914" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="45" cy="0" rx="3" ry="2.5" fill="#8B6914"/>
+    <rect x="32" y="5" width="26" height="96" rx="13" fill="${c.main}"/>
+    <rect x="37" y="10" width="16" height="86" rx="8" fill="${c.light}" opacity=".4"/>
+    <line x1="32" y1="28" x2="58" y2="28" stroke="#7a5c14" stroke-width="2" stroke-linecap="round"/>
+    <line x1="32" y1="48" x2="58" y2="48" stroke="#7a5c14" stroke-width="2" stroke-linecap="round"/>
+    <line x1="32" y1="68" x2="58" y2="68" stroke="#7a5c14" stroke-width="2" stroke-linecap="round"/>
+    <line x1="32" y1="88" x2="58" y2="88" stroke="#7a5c14" stroke-width="2" stroke-linecap="round"/>
+    <line x1="45" y1="101" x2="45" y2="108" stroke="#8B6914" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="45" cy="109" rx="3" ry="2.5" fill="#8B6914"/>
+  </svg>`;
+}
+
+function renderZongzi(shapeId, leafId, w=90) {
+  const shape = SHAPES.find(s=>s.id===shapeId);
+  if (!shape) return '';
+  const orig = sel.leaf;
+  if (leafId) sel.leaf = leafId;
+  const svg = shape.draw(w, Math.round(w*1.22));
+  sel.leaf = orig;
+  return svg;
+}
+
+// ════════════════════════
+// STEP 1
+// ════════════════════════
+function renderShapes() {
+  document.getElementById('shapeGrid').innerHTML = SHAPES.map(s=>`
+    <div class="shape-card ${sel.shape===s.id?'selected':''}" onclick="selectShape('${s.id}')">
+      <div class="check-badge">✓</div>
+      ${s.draw(90,110)}
+      <div class="shape-name">${s.name}</div>
+      <div class="shape-sub">${s.sub}</div>
+      <div class="shape-code">${s.id}</div>
+    </div>
+  `).join('');
+}
+
+function selectShape(id) {
+  sel.shape = id;
+  renderShapes();
+  document.getElementById('btn1').disabled = false;
+}
+
+// ════════════════════════
+// STEP 2
+// ════════════════════════
+function renderLeafColors() {
+  document.getElementById('leafColors').innerHTML = LEAF_COLORS.map(c=>`
+    <div class="color-opt ${sel.leaf===c.id?'selected':''}" onclick="selectLeaf('${c.id}')">
+      <div class="color-swatch" style="background:${c.hex}"></div>
+      <div class="color-name">${c.name}</div>
+      <div class="color-code">${c.id}</div>
+    </div>
+  `).join('');
+  updateColorPreview();
+}
+
+function selectLeaf(id) {
+  sel.leaf = id;
+  renderLeafColors();
+  document.getElementById('btn2').disabled = false;
+}
+
+function updateColorPreview() {
+  document.getElementById('colorPreview').innerHTML =
+    sel.shape ? renderZongzi(sel.shape, sel.leaf||'ㄕ', 100) : '';
+}
+
+// ════════════════════════
+// STEP 3
+// ════════════════════════
+function renderFillings() {
+  const count = sel.fillings.length;
+  const remaining = MAX_FILL - count;
+  document.getElementById('fillCount').textContent = remaining;
+  document.getElementById('btn3').disabled = count === 0;
+
+  document.getElementById('fillingGrid').innerHTML = FILLINGS.map(f=>{
+    const selIdx = sel.fillings.indexOf(f.id);
+    const isSel = selIdx >= 0;
+    const isDisabled = !isSel && count >= MAX_FILL;
+    return `<div class="filling-card ${isSel?'selected':''} ${isDisabled?'disabled':''}"
+      onclick="toggleFilling('${f.id}')">
+      <div class="filling-num">${isSel?selIdx+1:''}</div>
+      <span class="filling-emoji">${f.emoji}</span>
+      <div class="filling-name">${f.name}</div>
+      <div class="filling-country">${f.country}</div>
+      <div class="filling-code">${f.id}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleFilling(id) {
+  const idx = sel.fillings.indexOf(id);
+  if (idx >= 0) {
+    sel.fillings.splice(idx,1);
+  } else {
+    if (sel.fillings.length >= MAX_FILL) return;
+    sel.fillings.push(id);
+  }
+  renderFillings();
+}
+
+// ════════════════════════
+// STEP 4
+// ════════════════════════
+function generateCode() {
+  const fills = [...sel.fillings];
+  while(fills.length < 3) fills.push('○');
+  return sel.shape + sel.leaf + fills.join('');
+}
+
+function renderStep4() {
+  document.getElementById('finalPreview').innerHTML = renderZongzi(sel.shape, sel.leaf, 110);
+
+  const shape = SHAPES.find(s=>s.id===sel.shape);
+  const leaf  = LEAF_COLORS.find(c=>c.id===sel.leaf);
+  const fills = sel.fillings.map(id=>FILLINGS.find(f=>f.id===id)).filter(Boolean);
+
+  document.getElementById('previewDetails').innerHTML = `
+    <div class="preview-item">
+      <div class="preview-label">形狀</div>
+      <div class="preview-value">${shape.name}</div>
+    </div>
+    <div class="preview-item">
+      <div class="preview-label">粽葉</div>
+      <div class="preview-value">${leaf.name}</div>
+    </div>
+    <div class="preview-item" style="grid-column:1/-1">
+      <div class="preview-label">餡料</div>
+      <div class="preview-fillings">
+        ${fills.map(f=>`<span class="filling-tag">${f.emoji} ${f.name}</span>`).join('')}
+      </div>
+    </div>`;
+
+  const code = generateCode();
+  document.getElementById('codeDisplay').textContent = code;
+
+  // breakdown
+  const parts = [
+    {sym: sel.shape, name: shape.name},
+    {sym: sel.leaf,  name: leaf.name},
+    ...fills.map(f=>({sym:f.id, name:f.name})),
+  ];
+  // pad to 5 slots
+  while(parts.length < 5) parts.push({sym:'○', name:'空'});
+  document.getElementById('codeBreakdown').innerHTML = parts.map(p=>`
+    <div class="cb-item">
+      <span class="cb-sym">${p.sym}</span>
+      <span class="cb-name">${p.name}</span>
+    </div>`).join('');
+}
+
+function copyCode() {
+  const code = document.getElementById('codeDisplay').textContent;
+  navigator.clipboard.writeText(code).then(()=>{
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ 已複製！';
+    setTimeout(()=>btn.textContent='複製代碼', 2000);
+  });
+}
+
+// ════════════════════════
+// NAV
+// ════════════════════════
+function goStep(n) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+n).classList.add('active');
+  updateStepNav(n);
+  if(n===2) renderLeafColors();
+  if(n===3) renderFillings();
+  if(n===4) renderStep4();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function updateStepNav(n) {
+  for(let i=1;i<=4;i++){
+    const dot = document.getElementById('sdot-'+i);
+    const label = dot.nextElementSibling;
+    dot.classList.remove('active','done');
+    label.classList.remove('active');
+    if(i<n){dot.classList.add('done');dot.textContent='✓';}
+    else if(i===n){dot.classList.add('active');dot.textContent=i;label.classList.add('active');}
+    else{dot.textContent=i;}
+  }
+}
+
+function restart() {
+  sel = {shape:null, leaf:null, fillings:[]};
+  renderShapes();
+  document.getElementById('btn1').disabled = true;
+  goStep(1);
+}
+
+// INIT
+renderShapes();
+</script>
+</body>
+</html>
